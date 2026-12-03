@@ -351,6 +351,7 @@ Item {
     CommonComponents.TooltipMixin { id: tip; root: rootMod.root; owner: rootMod; text: rootMod.tooltipText }
 
     function openSelectedAgent() { return ClaudeWidgetLogic.openSelectedAgent(rootMod, {root: root, launchAgent: launchAgent}) }
+
     Process { id: launchAgent }
 
     MouseArea {
@@ -365,10 +366,7 @@ Item {
                 rootMod.openSelectedAgent()
                 rootMod.root.aiUsageVisible = false
             } else {
-                if (rootMod.root.aiUsageVisible)
-                    rootMod.root.aiUsageVisible = false
-                else
-                    rootMod.root.aiUsageVisible = true
+                rootMod.root.aiUsageVisible = !rootMod.root.aiUsageVisible
             }
         }
     }

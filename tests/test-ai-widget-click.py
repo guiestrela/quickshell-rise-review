@@ -24,9 +24,14 @@ with tempfile.TemporaryDirectory(prefix='rise-ai-click-', dir='/tmp') as directo
     runtime.mkdir(mode=0o700)
     for variant, path in [('V1', 'variants/V1'), ('V2', 'variants/V2')]:
         source = qml_fixture_text(repo / path / 'modules/ClaudeWidget.qml')
+        panel_source = (repo / 'shared/panels/AiUsagePanel.qml').read_text()
         action = block(source, source.index('    function openSelectedAgent()'))
         mouse = block(source, source.rfind('    MouseArea {'))
         mouse = mouse.replace('MouseArea {', 'MouseArea { id: clickArea', 1)
+        overlay_start = panel_source.index('    MouseArea {', panel_source.index('WlrKeyboardFocus'))
+        overlay = block(panel_source, overlay_start)
+        overlay = overlay.replace('MouseArea {', 'MouseArea { id: panelOverlay; z: 10; visible: rootMod.root.aiUsageVisible', 1)
+        overlay = overlay.replace('aiPanel.root.', 'rootMod.root.')
         qml = '''import QtQuick
 import QtTest
 Item {
@@ -46,9 +51,14 @@ Item {
     }
     ACTION
     MOUSE
+    OVERLAY
     TestCase {
         name: "AiWidgetClickVARIANT"; when: windowShown
         function test_left_and_right_clicks() {
+            mouseClick(clickArea, 5, 5, Qt.LeftButton)
+            compare(rootMod.root.aiUsageVisible, true)
+            mouseClick(panelOverlay, 5, 5, Qt.LeftButton)
+            compare(rootMod.root.aiUsageVisible, false)
             mouseClick(clickArea, 5, 5, Qt.LeftButton)
             compare(rootMod.root.aiUsageVisible, true)
             compare(launchAgent.running, false)
@@ -65,7 +75,7 @@ Item {
         }
     }
 }
-'''.replace('ACTION', action).replace('MOUSE', mouse).replace('VARIANT', variant)
+'''.replace('ACTION', action).replace('MOUSE', mouse).replace('OVERLAY', overlay).replace('VARIANT', variant)
         (temp / f'tst_{variant}.qml').write_text(qml)
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software',
                QT_QPA_PLATFORMTHEME='', XDG_RUNTIME_DIR=str(runtime))

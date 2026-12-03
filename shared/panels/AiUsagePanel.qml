@@ -146,7 +146,9 @@ PanelWindow {
 
     MouseArea {
         anchors.fill: parent
-        onClicked: aiPanel.root.aiUsageVisible = false
+        // Dismiss on press so a click aimed at the bar icon cannot also reach
+        // its release handler and immediately reopen the panel.
+        onPressed: aiPanel.root.aiUsageVisible = false
     }
 
     // ── reusable label · bar · % row ──
